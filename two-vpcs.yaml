@@ -1,0 +1,108 @@
+resources:
+  # --- VPC Alpha ---
+  - name: vpc-alpha
+    type: compute.v1.network
+    properties:
+      autoCreateSubnetworks: false
+
+  - name: subnet-alpha-public
+    type: compute.v1.subnetwork
+    properties:
+      ipCidrRange: 192.168.10.0/24
+      network: $(ref.vpc-alpha.selfLink)
+      region: us-central1
+      privateIpGoogleAccess: false
+
+  - name: fw-allow-ssh-alpha
+    type: compute.v1.firewall
+    properties:
+      network: $(ref.vpc-alpha.selfLink)
+      priority: 1000
+      direction: INGRESS
+      allowed:
+        - IPProtocol: TCP
+          ports: 
+            - 22  # Allow SSH
+      sourceRanges:
+        - 0.0.0.0/0  # Allow SSH from anywhere (restrict to your IP if needed)
+
+  - name: instance-alpha
+    type: compute.v1.instance
+    properties:
+      zone: us-central1-a
+      machineType: zones/us-central1-a/machineTypes/e2-micro
+      networkInterfaces:
+        - network: $(ref.vpc-alpha.selfLink)
+          subnetwork: $(ref.subnet-alpha-public.selfLink)
+          networkIP: 192.168.10.10
+          accessConfigs:
+            - name: External NAT
+              type: ONE_TO_ONE_NAT
+      disks:
+        - deviceName: boot
+          type: PERSISTENT
+          boot: true
+          autoDelete: true
+          initializeParams:
+            sourceImage: projects/ubuntu-os-cloud/global/images/family/ubuntu-2204-lts
+      metadata:
+        items:
+          - key: startup-script
+            value: |
+              #!/bin/bash
+              apt-get update
+              apt-get install -y nginx
+
+  # --- VPC Beta ---
+  - name: vpc-beta
+    type: compute.v1.network
+    properties:
+      autoCreateSubnetworks: false
+
+  - name: subnet-beta-public
+    type: compute.v1.subnetwork
+    properties:
+      ipCidrRange: 192.168.20.0/24
+      network: $(ref.vpc-beta.selfLink)
+      region: us-central1
+      privateIpGoogleAccess: false
+
+  - name: fw-allow-ssh-beta
+    type: compute.v1.firewall
+    properties:
+      network: $(ref.vpc-beta.selfLink)
+      priority: 1000
+      direction: INGRESS
+      allowed:
+        - IPProtocol: TCP
+          ports: 
+            - 22  # Allow SSH
+      sourceRanges:
+        - 0.0.0.0/0  # Allow SSH from anywhere (restrict to your IP if needed)
+
+  - name: instance-beta
+    type: compute.v1.instance
+    properties:
+      zone: us-central1-b
+      machineType: zones/us-central1-b/machineTypes/e2-micro
+      networkInterfaces:
+        - network: $(ref.vpc-beta.selfLink)
+          subnetwork: $(ref.subnet-beta-public.selfLink)
+          networkIP: 192.168.20.20
+          accessConfigs:
+            - name: External NAT
+              type: ONE_TO_ONE_NAT
+      disks:
+        - deviceName: boot
+          type: PERSISTENT
+          boot: true
+          autoDelete: true
+          initializeParams:
+            sourceImage: projects/ubuntu-os-cloud/global/images/family/ubuntu-2204-lts
+      metadata:
+        items:
+          - key: startup-script
+            value: |
+              #!/bin/bash
+              apt-get update
+              apt-get install -y apache2
